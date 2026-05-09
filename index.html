@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Do It Tick It — Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --paper: #f5f0e8;
+      --paper2: #ede8dc;
+      --ink: #1a1714;
+      --ink-mid: #5a5550;
+      --ink-light: #9a9590;
+      --red: #c0392b;
+      --red-dim: rgba(192,57,43,0.1);
+      --green: #27ae60;
+      --amber: #d35400;
+      --blue: #2471a3;
+      --rule: rgba(26,23,20,0.12);
+      --radius: 4px;
+      --t: 0.18s ease;
+      --shadow: 0 2px 16px rgba(26,23,20,0.10);
+      --shadow-lg: 0 8px 40px rgba(26,23,20,0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      padding: 0;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 27px,
+          var(--rule) 27px,
+          var(--rule) 28px
+        );
+    }
+
+    /* ── Layout ── */
+    .layout {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 48px 24px 100px;
+    }
+
+    /* ── Masthead ── */
+    .masthead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      padding-bottom: 16px;
+      border-bottom: 3px double var(--ink);
+    }
+
+    .masthead-left h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .masthead-left h1 em {
+      font-style: italic;
+      color: var(--red);
+    }
+
+    .masthead-left .tagline {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-mid);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .masthead-right {
+      text-align: right;
+    }
+
+    .date-display {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--ink-mid);
+      line-height: 1.7;
+    }
+
+    /* ── Stats Row ── */
+    .stats-row {
+      display: flex;
+      gap: 0;
+      margin-bottom: 32px;
+      border: 1.5px solid var(--ink);
+    }
+
+    .stat-cell {
+      flex: 1;
+      padding: 12px 18px;
+      border-right: 1.5px solid var(--ink);
+      text-align: center;
+    }
+
+    .stat-cell:last-child { border-right: none; }
+
+    .stat-cell .val {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-cell .lbl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--ink-mid);
+      margin-top: 4px;
+    }
+
+    .stat-cell.accent .val { color: var(--red); }
+
+    /* ── Add Task Form ── */
+    .add-section {
+      background: white;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 28px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .add-section h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      letter-spacing: -0.3px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .form-row input[type="text"] {
+      flex: 1;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color var(--t), box-shadow var(--t);
+    }
+
+    .form-row input[type="text"]:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-dim);
+    }
+
+    .form-row input[type="text"]::placeholder { color: var(--ink-light); }
+
+    .form-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-meta select,
+    .form-meta input[type="date"] {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      transition: border-color var(--t);
+    }
+
+    .form-meta select:focus,
+    .form-meta input[type="date"]:focus {
+      border-color: var(--red);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 500;
+      font-size: 0.82rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background var(--t), color var(--t), transform var(--t);
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover { background: var(--red); border-color: var(--red); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+    /* ── Filters ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      display: flex;
+      gap: 2px;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      border-right: 1.5px solid var(--ink);
+      padding: 7px 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background var(--t), color var(--t);
+      color: var(--ink-mid);
+    }
+
+    .filter-btn:last-child { border-right: none; }
+    .filter-btn.active { background: var(--ink); color: var(--paper); }
+    .filter-btn:hover:not(.active) { background: var(--paper2); }
+    .filter-btn:focus-visible { outline: 3px solid var(--red); outline-offset: -3px; }
+
+    .sort-select {
+      background: transparent;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 6px 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .sort-select:focus { border-color: var(--red); }
+
+    /* ── Task List ── */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 0;
+      color: var(--ink-light);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      border: 1.5px dashed var(--ink-light);
+      border-radius: var(--radius);
+    }
+
+    .empty-state .icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    /* ── Task Item ── */
+    .task-item {
+      background: white;
+      border: 1.5px solid var(--ink);
+      border-top: none;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: background var(--t);
+      position: relative;
+      cursor: default;
+    }
+
+    .task-item:first-child { border-top: 1.5px solid var(--ink); border-radius: var(--radius) var(--radius) 0 0; }
+    .task-item:last-child  { border-radius: 0 0 var(--radius) var(--radius); }
+    .task-item:only-child  { border-radius: var(--radius); border-top: 1.5px solid var(--ink); }
+
+    .task-item:hover { background: #fdfaf4; }
+    .task-item.done  { background: var(--paper2); }
+
+    .task-item.dragging {
+      opacity: 0.5;
+      background: var(--paper);
+    }
+
+    .task-item.drag-over {
+      border-top: 3px solid var(--red);
+    }
+
+    /* Drag handle */
+    .drag-handle {
+      color: var(--ink-light);
+      font-size: 0.9rem;
+      cursor: grab;
+      padding: 2px 0;
+      line-height: 1;
+      user-select: none;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    /* Checkbox */
+    .checkbox {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--ink);
+      border-radius: 2px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+      transition: background var(--t), border-color var(--t);
+    }
+
+    .checkbox:focus { outline: 3px solid var(--red); outline-offset: 2px; }
+
+    .checkbox.checked {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .checkbox.checked::after {
+      content: '✓';
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+    }
+
+    /* Task body */
+    .task-body { flex: 1; min-width: 0; }
+
+    .task-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .task-text {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      color: var(--ink-light);
+      text-decoration: line-through;
+    }
+
+    /* Priority badge */
+    .priority-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 2px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .priority-badge.high   { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+    .priority-badge.medium { background: rgba(211,84,0,0.1); color: var(--amber); border: 1px solid var(--amber); }
+    .priority-badge.low    { background: rgba(39,174,96,0.1); color: var(--green); border: 1px solid var(--green); }
+
+    /* Due date */
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    .due-date {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-mid);
+    }
+
+    .due-date.overdue { color: var(--red); font-weight: 500; }
+
+    /* Subtasks */
+    .subtasks-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .subtask-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subtask-check {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid var(--ink-mid);
+      border-radius: 2px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--t);
+    }
+
+    .subtask-check:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+
+    .subtask-check.checked {
+      background: var(--ink-mid);
+      border-color: var(--ink-mid);
+    }
+
+    .subtask-check.checked::after {
+      content: '✓';
+      font-size: 9px;
+      color: white;
+    }
+
+    .subtask-text {
+      font-size: 0.82rem;
+      color: var(--ink-mid);
+    }
+
+    .subtask-text.done-sub {
+      text-decoration: line-through;
+      color: var(--ink-light);
+    }
+
+    .subtask-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-light);
+      font-size: 0.75rem;
+      padding: 0 2px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity var(--t), color var(--t);
+    }
+
+    .subtask-item:hover .subtask-del { opacity: 1; }
+    .subtask-del:hover { color: var(--red); }
+
+    .subtask-progress {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--ink-light);
+    }
+
+    /* Add subtask input */
+    .add-subtask-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .add-subtask-row input {
+      flex: 1;
+      background: var(--paper);
+      border: 1px solid var(--ink-light);
+      border-radius: 2px;
+      padding: 4px 8px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.78rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .add-subtask-row input:focus { border-color: var(--red); }
+
+    .add-subtask-row button {
+      background: none;
+      border: 1px solid var(--ink-light);
+      border-radius: 2px;
+      padding: 4px 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      color: var(--ink-mid);
+      transition: all var(--t);
+    }
+
+    .add-subtask-row button:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* Expand subtasks toggle */
+    .expand-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--blue);
+      padding: 0;
+      letter-spacing: 0.3px;
+    }
+
+    .expand-btn:hover { text-decoration: underline; }
+    .expand-btn:focus-visible { outline: 2px solid var(--red); border-radius: 2px; }
+
+    /* Task actions */
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity var(--t);
+    }
+
+    .task-item:hover .task-actions,
+    .task-item:focus-within .task-actions {
+      opacity: 1;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      color: var(--ink-light);
+      transition: color var(--t), background var(--t);
+      line-height: 1;
+    }
+
+    .action-btn:hover { color: var(--ink); background: var(--paper2); }
+    .action-btn.del:hover { color: var(--red); background: var(--red-dim); }
+    .action-btn:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+
+    /* Inline Edit */
+    .edit-input {
+      width: 100%;
+      background: var(--paper);
+      border: 1.5px solid var(--red);
+      border-radius: 2px;
+      padding: 4px 8px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--ink);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--red-dim);
+    }
+
+    /* ── Footer ── */
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-note {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink-light);
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink-light);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 3px;
+      transition: color var(--t);
+    }
+
+    .clear-btn:hover:not(:disabled) { color: var(--red); }
+    .clear-btn:disabled { opacity: 0.35; cursor: default; }
+    .clear-btn:focus-visible { outline: 2px solid var(--red); }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Masthead -->
+  <div class="masthead">
+    <div class="masthead-left">
+      <h1>Grind<em>List</em></h1>
+      <p class="tagline">— your daily task ledger —</p>
+    </div>
+    <div class="masthead-right date-display" id="date-display"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-cell accent">
+      <div class="val" id="remaining-count">0</div>
+      <div class="lbl">Remaining</div>
+    </div>
+    <div class="stat-cell">
+      <div class="val" id="done-count">0</div>
+      <div class="lbl">Completed</div>
+    </div>
+    <div class="stat-cell">
+      <div class="val" id="total-count">0</div>
+      <div class="lbl">Total</div>
+    </div>
+  </div>
+
+  <!-- Add Task -->
+  <div class="add-section">
+    <h2>+ New Task</h2>
+    <div class="form-row">
+      <input type="text" id="task-input" placeholder="What needs to be done?" maxlength="140" aria-label="New task text"/>
+      <button class="btn-primary" id="add-btn" aria-label="Add task">Add</button>
+    </div>
+    <div class="form-meta">
+      <select id="priority-select" aria-label="Priority">
+        <option value="none">— priority —</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <input type="date" id="due-date-input" aria-label="Due date"/>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filters" role="group" aria-label="Filter tasks">
+      <button class="filter-btn active" data-filter="all"    aria-pressed="true">All</button>
+      <button class="filter-btn"        data-filter="active" aria-pressed="false">Active</button>
+      <button class="filter-btn"        data-filter="done"   aria-pressed="false">Done</button>
+    </div>
+    <select class="sort-select" id="sort-select" aria-label="Sort tasks">
+      <option value="manual">Manual order</option>
+      <option value="priority">By priority</option>
+      <option value="due">By due date</option>
+      <option value="alpha">A → Z</option>
+    </select>
+  </div>
+
+  <!-- Task List -->
+  <div class="task-list" id="task-list" role="list" aria-label="Task list"></div>
+
+  <!-- Footer -->
+  <div class="footer-bar">
+    <span class="footer-note" id="footer-note"></span>
+    <button class="clear-btn" id="clear-btn" aria-label="Clear all completed tasks">Clear completed</button>
+  </div>
+
+</div>
+
+<script>
+// ── State ──
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('focus_tasks')) || []; } catch(e) { tasks = []; }
+let filter = 'all';
+let sortMode = 'manual';
+let dragSrcId = null;
+
+function save() {
+  localStorage.setItem('focus_tasks', JSON.stringify(tasks));
+}
+
+// ── ID ──
+function uid() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+}
+
+// ── Date helpers ──
+function today() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${months[parseInt(m)-1]} ${parseInt(day)}, ${y}`;
+}
+
+function isOverdue(d) {
+  return d && d < today();
+}
+
+function updateClock() {
+  const now = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('date-display').innerHTML =
+    `${days[now.getDay()]}<br>${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+}
+
+// ── Add Task ──
+function addTask() {
+  const input = document.getElementById('task-input');
+  const text = input.value.trim();
+  if (!text) {
+    input.focus();
+    input.style.borderColor = 'var(--red)';
+    input.style.boxShadow = '0 0 0 3px var(--red-dim)';
+    setTimeout(() => { input.style.borderColor = ''; input.style.boxShadow = ''; }, 900);
+    return;
+  }
+  const priority = document.getElementById('priority-select').value;
+  const due = document.getElementById('due-date-input').value;
+  tasks.unshift({
+    id: uid(),
+    text,
+    done: false,
+    priority: priority === 'none' ? null : priority,
+    due: due || null,
+    subtasks: [],
+    expanded: false
+  });
+  input.value = '';
+  document.getElementById('priority-select').value = 'none';
+  document.getElementById('due-date-input').value = '';
+  input.focus();
+  save();
+  render();
+}
+
+// ── Toggle ──
+function toggleTask(id) {
+  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t);
+  save(); render();
+}
+
+// ── Delete ──
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render();
+}
+
+// ── Edit ──
+function startEdit(id) {
+  const item = document.querySelector(`.task-item[data-id="${id}"]`);
+  const textEl = item.querySelector('.task-text');
+  const task = tasks.find(t => t.id === id);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'edit-input';
+  input.value = task.text;
+  input.maxLength = 140;
+  input.setAttribute('aria-label', 'Edit task text');
+  textEl.replaceWith(input);
+  input.focus();
+  input.select();
+
+  function commitEdit() {
+    const v = input.value.trim();
+    if (v) { tasks = tasks.map(t => t.id === id ? {...t, text: v} : t); save(); }
+    render();
+  }
+
+  input.addEventListener('blur', commitEdit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.removeEventListener('blur', commitEdit); render(); }
+  });
+}
+
+// ── Subtasks ──
+function toggleSubtask(taskId, subId) {
+  tasks = tasks.map(t => {
+    if (t.id !== taskId) return t;
+    return {
+      ...t,
+      subtasks: t.subtasks.map(s => s.id === subId ? {...s, done: !s.done} : s)
+    };
+  });
+  save(); render();
+}
+
+function deleteSubtask(taskId, subId) {
+  tasks = tasks.map(t => {
+    if (t.id !== taskId) return t;
+    return { ...t, subtasks: t.subtasks.filter(s => s.id !== subId) };
+  });
+  save(); render();
+}
+
+function addSubtask(taskId) {
+  const inp = document.querySelector(`.task-item[data-id="${taskId}"] .sub-input`);
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  tasks = tasks.map(t => {
+    if (t.id !== taskId) return t;
+    return { ...t, subtasks: [...t.subtasks, { id: uid(), text, done: false }] };
+  });
+  save(); render();
+  // re-focus sub-input after render
+  const newInp = document.querySelector(`.task-item[data-id="${taskId}"] .sub-input`);
+  if (newInp) newInp.focus();
+}
+
+function toggleExpand(id) {
+  tasks = tasks.map(t => t.id === id ? {...t, expanded: !t.expanded} : t);
+  save(); render();
+}
+
+// ── Clear ──
+function clearCompleted() {
+  tasks = tasks.filter(t => !t.done);
+  save(); render();
+}
+
+// ── Drag & Drop ──
+function onDragStart(e, id) {
+  dragSrcId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => { const el = document.querySelector(`.task-item[data-id="${id}"]`); if (el) el.classList.add('dragging'); }, 0);
+}
+
+function onDragEnd(id) {
+  const el = document.querySelector(`.task-item[data-id="${id}"]`);
+  if (el) el.classList.remove('dragging');
+  document.querySelectorAll('.task-item').forEach(el => el.classList.remove('drag-over'));
+}
+
+function onDragOver(e, id) {
+  e.preventDefault();
+  document.querySelectorAll('.task-item').forEach(el => el.classList.remove('drag-over'));
+  const el = document.querySelector(`.task-item[data-id="${id}"]`);
+  if (el && id !== dragSrcId) el.classList.add('drag-over');
+}
+
+function onDrop(e, targetId) {
+  e.preventDefault();
+  document.querySelectorAll('.task-item').forEach(el => el.classList.remove('drag-over'));
+  if (!dragSrcId || dragSrcId === targetId) return;
+  const srcIdx = tasks.findIndex(t => t.id === dragSrcId);
+  const tgtIdx = tasks.findIndex(t => t.id === targetId);
+  if (srcIdx === -1 || tgtIdx === -1) return;
+  const moved = tasks.splice(srcIdx, 1)[0];
+  tasks.splice(tgtIdx, 0, moved);
+  sortMode = 'manual'; // reset sort
+  document.getElementById('sort-select').value = 'manual';
+  save(); render();
+}
+
+// ── Escape HTML ──
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Sort ──
+function getSorted(list) {
+  if (sortMode === 'manual') return [...list];
+  const copy = [...list];
+  const pri = { high: 0, medium: 1, low: 2, null: 3 };
+  if (sortMode === 'priority') return copy.sort((a,b) => (pri[a.priority]??3) - (pri[b.priority]??3));
+  if (sortMode === 'due') return copy.sort((a,b) => {
+    if (!a.due && !b.due) return 0;
+    if (!a.due) return 1;
+    if (!b.due) return -1;
+    return a.due.localeCompare(b.due);
+  });
+  if (sortMode === 'alpha') return copy.sort((a,b) => a.text.localeCompare(b.text));
+  return copy;
+}
+
+// ── Render ──
+function render() {
+  const list = document.getElementById('task-list');
+
+  const total = tasks.length;
+  const doneCount = tasks.filter(t => t.done).length;
+  const remaining = total - doneCount;
+
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('done-count').textContent = doneCount;
+  document.getElementById('remaining-count').textContent = remaining;
+  document.getElementById('clear-btn').disabled = doneCount === 0;
+
+  const foot = document.getElementById('footer-note');
+  foot.textContent = total === 0 ? '' : `${doneCount} of ${total} tasks complete`;
+
+  let filtered = tasks;
+  if (filter === 'active') filtered = tasks.filter(t => !t.done);
+  if (filter === 'done')   filtered = tasks.filter(t => t.done);
+
+  const sorted = getSorted(filtered);
+
+  if (sorted.length === 0) {
+    const msgs = {
+      all:    ['◌', 'No tasks yet — add one above.'],
+      active: ['✓', 'Nothing active. Well done!'],
+      done:   ['○', 'No completed tasks.']
+    };
+    const [icon, msg] = msgs[filter];
+    list.innerHTML = `<div class="empty-state"><div class="icon">${icon}</div><p>${msg}</p></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  sorted.forEach(task => {
+    const subDone = task.subtasks.filter(s => s.done).length;
+    const subTotal = task.subtasks.length;
+    const hasSubs = subTotal > 0;
+    const el = document.createElement('div');
+    el.className = `task-item${task.done ? ' done' : ''}`;
+    el.setAttribute('data-id', task.id);
+    el.setAttribute('role', 'listitem');
+    el.setAttribute('draggable', 'true');
+
+    // Drag events
+    el.addEventListener('dragstart', e => onDragStart(e, task.id));
+    el.addEventListener('dragend',   () => onDragEnd(task.id));
+    el.addEventListener('dragover',  e => onDragOver(e, task.id));
+    el.addEventListener('drop',      e => onDrop(e, task.id));
+
+    const priorityBadge = task.priority
+      ? `<span class="priority-badge ${task.priority}" aria-label="Priority: ${task.priority}">${task.priority}</span>`
+      : '';
+
+    const dueLbl = task.due
+      ? `<span class="due-date${isOverdue(task.due) && !task.done ? ' overdue' : ''}" aria-label="Due ${fmtDate(task.due)}">
+           ${isOverdue(task.due) && !task.done ? '⚠ overdue · ' : ''}${fmtDate(task.due)}
+         </span>`
+      : '';
+
+    const subProgress = hasSubs
+      ? `<span class="subtask-progress">${subDone}/${subTotal} subtasks</span>` : '';
+
+    const expandBtn = hasSubs || true
+      ? `<button class="expand-btn" aria-expanded="${task.expanded}" aria-label="${task.expanded ? 'Collapse subtasks' : 'Expand subtasks'}">
+           ${task.expanded ? '▾ hide' : '▸ subtasks'}
+         </button>` : '';
+
+    let subtasksHTML = '';
+    if (task.expanded) {
+      const subItems = task.subtasks.map(s => `
+        <div class="subtask-item">
+          <div class="subtask-check${s.done ? ' checked' : ''}" role="checkbox" aria-checked="${s.done}" tabindex="0"
+               data-sub-id="${s.id}" data-task-id="${task.id}" aria-label="${esc(s.text)}"></div>
+          <span class="subtask-text${s.done ? ' done-sub' : ''}">${esc(s.text)}</span>
+          <button class="subtask-del" data-sub-id="${s.id}" data-task-id="${task.id}" aria-label="Delete subtask">✕</button>
+        </div>
+      `).join('');
+      subtasksHTML = `
+        <div class="subtasks-list">${subItems}</div>
+        <div class="add-subtask-row">
+          <input class="sub-input" type="text" placeholder="Add subtask…" maxlength="100" aria-label="Add subtask"/>
+          <button class="sub-add-btn" data-task-id="${task.id}">+ Add</button>
+        </div>
+      `;
+    }
+
+    el.innerHTML = `
+      <div class="drag-handle" aria-hidden="true" title="Drag to reorder">⠿</div>
+      <div class="checkbox${task.done ? ' checked' : ''}" role="checkbox" aria-checked="${task.done}"
+           tabindex="0" aria-label="Mark task ${task.done ? 'incomplete' : 'complete'}"></div>
+      <div class="task-body">
+        <div class="task-main">
+          <span class="task-text">${esc(task.text)}</span>
+          ${priorityBadge}
+        </div>
+        <div class="task-meta">
+          ${dueLbl}
+          ${subProgress}
+          ${expandBtn}
+        </div>
+        ${subtasksHTML}
+      </div>
+      <div class="task-actions">
+        <button class="action-btn edit-btn" aria-label="Edit task" title="Edit (E)">✎</button>
+        <button class="action-btn del delete-btn" aria-label="Delete task" title="Delete (Del)">✕</button>
+      </div>
+    `;
+
+    // Checkbox
+    const cb = el.querySelector('.checkbox');
+    cb.addEventListener('click',   () => toggleTask(task.id));
+    cb.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTask(task.id); }});
+
+    // Edit / Delete buttons
+    el.querySelector('.edit-btn').addEventListener('click',   () => startEdit(task.id));
+    el.querySelector('.delete-btn').addEventListener('click', () => deleteTask(task.id));
+
+    // Expand button
+    const expBtn = el.querySelector('.expand-btn');
+    if (expBtn) expBtn.addEventListener('click', () => toggleExpand(task.id));
+
+    // Subtask checks
+    el.querySelectorAll('.subtask-check').forEach(sc => {
+      const sid = sc.dataset.subId, tid = sc.dataset.taskId;
+      sc.addEventListener('click',   () => toggleSubtask(tid, sid));
+      sc.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleSubtask(tid, sid); }});
+    });
+
+    // Subtask delete
+    el.querySelectorAll('.subtask-del').forEach(sd => {
+      sd.addEventListener('click', () => deleteSubtask(sd.dataset.taskId, sd.dataset.subId));
+    });
+
+    // Add subtask btn
+    const subAddBtn = el.querySelector('.sub-add-btn');
+    if (subAddBtn) {
+      subAddBtn.addEventListener('click', () => addSubtask(task.id));
+      const subInp = el.querySelector('.sub-input');
+      if (subInp) subInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addSubtask(task.id); }});
+    }
+
+    // Keyboard shortcut on task: E to edit, Delete to remove
+    el.addEventListener('keydown', e => {
+      if (e.target === el) {
+        if (e.key === 'e' || e.key === 'E') startEdit(task.id);
+        if (e.key === 'Delete' || e.key === 'Backspace') deleteTask(task.id);
+      }
+    });
+
+    list.appendChild(el);
+  });
+}
+
+// ── Event Listeners ──
+document.getElementById('add-btn').addEventListener('click', addTask);
+document.getElementById('task-input').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+document.getElementById('clear-btn').addEventListener('click', clearCompleted);
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    filter = this.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    this.classList.add('active');
+    this.setAttribute('aria-pressed', 'true');
+    render();
+  });
+});
+
+document.getElementById('sort-select').addEventListener('change', function() {
+  sortMode = this.value;
+  render();
+});
+
+// ── Init ──
+updateClock();
+setInterval(updateClock, 60000);
+render();
+</script>
+</body>
+</html>
